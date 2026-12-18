@@ -1,128 +1,111 @@
+
 "use client";
 
 import RoomCard from "./roomCard";
 import ImagePreloader from "../components/ImagePreloader";
-import { useEffect, useState, useRef } from "react";
-import { motion } from "framer-motion";
+import { useRef } from "react";
 import { Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 
 /* ---------- TYPES ---------- */
 
-type RoomImage = {
+type Room = {
   id: number;
-  image: string;
-  caption: string;
+  name: string;
+  price: number;
+  description: string;
+  images: string[];
+  maxOccupancy: number;
+  isAvailable: boolean;
 };
 
-type DjangoRoom = {
-  id: number | string;
-  room_name: string;
-  room_number: string;
-  room_type: string;
-  capacity: number;
-  price_per_night: number | string;
-  images?: RoomImage[];
-  is_available?: boolean;
-};
+/* ---------- DUMMY ROOM DATA ---------- */
 
-/* ---------- HELPERS ---------- */
-
-const getFullImageUrl = (url: string): string => {
-  if (!url) return "";
-
-  if (url.startsWith("http")) return url;
-
-  const cloudName =
-    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "devo42kc9";
-
-  if (url.startsWith("/")) {
-    const apiBase =
-      process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
-    return `${apiBase}${url}`;
-  }
-
-  return `https://res.cloudinary.com/${cloudName}/${url}`;
-};
-
-const transformRoomData = (djangoRoom: DjangoRoom) => {
-  const processedImages =
-    djangoRoom.images?.map((img) => getFullImageUrl(img.image)) || [];
-
-  if (processedImages.length === 0) {
-    processedImages.push("/fallback-room.jpg");
-  }
-
-  return {
-    id: Number(djangoRoom.id),
-    name: djangoRoom.room_name,
-    price:
-      typeof djangoRoom.price_per_night === "string"
-        ? parseFloat(djangoRoom.price_per_night)
-        : djangoRoom.price_per_night,
-    description: `${djangoRoom.room_type} room - Room #${djangoRoom.room_number}`,
-    images: processedImages,
-    maxOccupancy: djangoRoom.capacity,
-    isAvailable: djangoRoom.is_available ?? true,
-  };
-};
+const dummyRooms: Room[] = [
+  {
+    id: 1,
+    name: "Deluxe Standard Room",
+    price: 45000,
+    description: "Standard room - Room #101",
+    images: [
+      "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1000&q=80",
+    ],
+    maxOccupancy: 2,
+    isAvailable: true,
+  },
+  {
+    id: 2,
+    name: "Executive Suite",
+    price: 85000,
+    description: "Executive room - Room #202",
+    images: [
+      "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1000&q=80",
+    ],
+    maxOccupancy: 2,
+    isAvailable: true,
+  },
+  {
+    id: 3,
+    name: "Luxury Presidential Suite",
+    price: 150000,
+    description: "Presidential suite - Room #301",
+    images: [
+      "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1000&q=80",
+    ],
+    maxOccupancy: 4,
+    isAvailable: true,
+  },
+  {
+    id: 4,
+    name: "Classic Double Room",
+    price: 60000,
+    description: "Double room - Room #104",
+    images: [
+      "https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=1000&q=80",
+    ],
+    maxOccupancy: 2,
+    isAvailable: true,
+  },
+  {
+    id: 5,
+    name: "Premium Family Suite",
+    price: 110000,
+    description: "Family suite - Room #205",
+    images: [
+      "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=1000&q=80",
+    ],
+    maxOccupancy: 4,
+    isAvailable: true,
+  },
+  {
+    id: 6,
+    name: "Superior King Room",
+    price: 75000,
+    description: "King room - Room #106",
+    images: [
+      "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=1000&q=80",
+    ],
+    maxOccupancy: 2,
+    isAvailable: true,
+  },
+];
 
 /* ---------- COMPONENT ---------- */
 
-export default function RoomsPage({
-  searchParams,
-}: {
-  searchParams?: Promise<{ checkIn?: string; checkOut?: string }>;
-}) {
-  const [rooms, setRooms] = useState<DjangoRoom[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+export default function RoomsPage() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const fetchRooms = async () => {
-      try {
-        const apiBase =
-          process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
-
-        const response = await fetch(
-          `${apiBase}/api/rooms/available/`,
-          { cache: "no-store" }
-        );
-
-        if (!response.ok) throw new Error("Failed to fetch");
-
-        const data = await response.json();
-        setRooms(Array.isArray(data) ? data : []);
-      } catch {
-        setError("Unable to load rooms.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchRooms();
-  }, []);
-
-  const transformedRooms = rooms.map(transformRoomData);
-  const allImages = transformedRooms.flatMap((r) => r.images);
+  const allImages = dummyRooms.flatMap((room) => room.images);
 
   const scroll = (direction: "left" | "right") => {
     if (!scrollRef.current) return;
 
     const scrollAmount = 420;
+
     scrollRef.current.scrollBy({
       left: direction === "left" ? -scrollAmount : scrollAmount,
       behavior: "smooth",
     });
   };
-
-  if (loading) {
-    return (
-      <section className="min-h-screen flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-orange-200 border-t-orange-500 rounded-full animate-spin" />
-      </section>
-    );
-  }
 
   return (
     <section id="rooms" className="bg-white py-20 overflow-hidden">
@@ -133,6 +116,7 @@ export default function RoomsPage({
         <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 bg-orange-50 px-4 py-2 rounded-full mb-4">
             <Sparkles className="w-4 h-4 text-orange-500" />
+
             <span className="text-sm font-medium text-orange-600">
               Luxury Collection
             </span>
@@ -148,34 +132,34 @@ export default function RoomsPage({
           </p>
         </div>
 
-        {error && (
-          <div className="text-center text-red-500 py-8 bg-red-50 rounded-xl">
-            {error}
-          </div>
-        )}
-
         {/* Scroll Area */}
         <div className="relative">
-          {/* Arrows (Fixed inside container) */}
+          {/* Left Arrow */}
           <button
+            type="button"
             onClick={() => scroll("left")}
+            aria-label="Scroll rooms left"
             className="hidden md:flex absolute left-2 top-1/2 -translate-y-1/2 z-20 w-11 h-11 bg-white rounded-full shadow-xl items-center justify-center hover:bg-orange-500 hover:text-white transition-all duration-300"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
 
+          {/* Right Arrow */}
           <button
+            type="button"
             onClick={() => scroll("right")}
+            aria-label="Scroll rooms right"
             className="hidden md:flex absolute right-2 top-1/2 -translate-y-1/2 z-20 w-11 h-11 bg-white rounded-full shadow-xl items-center justify-center hover:bg-orange-500 hover:text-white transition-all duration-300"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
 
+          {/* Room Cards */}
           <div
             ref={scrollRef}
             className="flex gap-8 overflow-x-auto scrollbar-hide pb-8 snap-x snap-mandatory"
           >
-            {transformedRooms.map((room) => (
+            {dummyRooms.map((room) => (
               <div
                 key={room.id}
                 className="flex-none w-[320px] md:w-[400px] snap-start"
@@ -187,10 +171,12 @@ export default function RoomsPage({
         </div>
       </div>
 
+      {/* Hide Scrollbar */}
       <style jsx>{`
         .scrollbar-hide::-webkit-scrollbar {
           display: none;
         }
+
         .scrollbar-hide {
           scrollbar-width: none;
         }
